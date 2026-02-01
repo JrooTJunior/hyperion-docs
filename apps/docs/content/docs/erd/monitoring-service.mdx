@@ -1,0 +1,47 @@
+---
+title: Monitoring Service Schema
+description: Outage tracking, device metrics, and maintenance windows
+icon: Database
+---
+
+The Monitoring Service owns all monitoring-related data including outage history, time-series metrics, and maintenance schedules.
+
+<Diagram lang="plantuml" alt="Monitoring Service Database Schema" path="erd/monitoring-service-schema.puml" />
+
+## Tables
+
+### outage_history
+Historical record of all device outages. Tracks when outages started, ended, and were acknowledged. Includes severity levels and detection method (ping vs heartbeat).
+
+**Key fields**:
+- `duration`: Calculated interval between start and end
+- `detection_method`: How the outage was detected (`ping` or `heartbeat`)
+- `severity`: `low`, `medium`, `high`, or `critical`
+- `acknowledged_by`: User who acknowledged the outage
+
+### device_metrics
+Time-series performance data collected during monitoring. Partitioned by month for efficient queries and retention management.
+
+**Metrics collected**:
+- Ping latency (milliseconds)
+- Packet loss percentage
+- HTTP status codes and response times
+- Online/offline status
+
+**Retention**: 90 days (old partitions are dropped automatically)
+
+### maintenance_windows
+Scheduled maintenance periods that prevent false alarms. Can disable monitoring checks and/or notifications during the window.
+
+**Use cases**:
+- Planned server maintenance
+- Network upgrades
+- Scheduled reboots
+
+## References
+
+- **API Gateway**: `device_id` → `devices.id`, `acknowledged_by` and `created_by` → `users.id`
+
+## Referenced By
+
+- **Notification Service**: References `outage_history.id` for notification delivery tracking

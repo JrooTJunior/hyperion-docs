@@ -28,20 +28,24 @@ const encode = async (str: string) => {
   return Buffer.from(compressed).toString('base64').replaceAll('+', '-').replaceAll('/', '_');
 };
 
-const resolveIncludes = async (content: string, baseDir: string, includedFiles: Set<string> = new Set()): Promise<string> => {
+const resolveIncludes = async (
+  content: string,
+  baseDir: string,
+  includedFiles: Set<string> = new Set(),
+): Promise<string> => {
   const includeRegex = /!include\s+(.+)$/gm;
   let resolved = content;
   let match;
 
   while ((match = includeRegex.exec(content)) !== null) {
     const includePath = match[1].trim();
-    
+
     // Skip system includes (like !include <C4/C4_Container>)
     if (includePath.startsWith('<') && includePath.endsWith('>')) {
       console.log(`Skipping system include: ${includePath}`);
       continue;
     }
-    
+
     const fullPath = path.resolve(baseDir, includePath);
 
     // Security check
@@ -58,20 +62,22 @@ const resolveIncludes = async (content: string, baseDir: string, includedFiles: 
 
     try {
       let includeContent = await fs.readFile(fullPath, 'utf8');
-      
+
       // Add to included files set to prevent circular includes
       const newIncludedFiles = new Set(includedFiles);
+
       newIncludedFiles.add(fullPath);
-      
+
       // Only remove @startuml and @enduml tags from included content
       // Keep other directives as they might be needed
-      includeContent = includeContent.replace(/^@startuml\s*$/gm, '');
-      includeContent = includeContent.replace(/^@enduml\s*$/gm, '');
-      
+      includeContent = includeContent.replaceAll(/^@startuml\s*$/gm, '');
+      includeContent = includeContent.replaceAll(/^@enduml\s*$/gm, '');
+
       // Recursively resolve includes in the included file
       const resolvedInclude = await resolveIncludes(includeContent, path.dirname(fullPath), newIncludedFiles);
+
       resolved = resolved.replace(match[0], resolvedInclude);
-      
+
       console.log(`Included ${includePath}, content length: ${resolvedInclude.length}`);
     } catch (error) {
       console.error(`Failed to include file: ${includePath}`, error);
@@ -105,24 +111,31 @@ export const GET = async (req: NextRequest) => {
       return NextResponse.json({ error: 'File too large' }, { status: 413 });
     }
 
+    // For Mermaid, return raw content to be rendered client-side
+    if (kind === 'mermaid') {
+      return new NextResponse(resolvedContent, {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
+
     const krokiBase = process.env.KROKI_BASE_URL ?? 'http://kroki:8000';
 
     const encoded = await encode(resolvedContent);
-    const svgUrl = `${krokiBase}/${kind}/svg`
+    const svgUrl = `${krokiBase}/${kind}/svg`;
     const getUrl = `${svgUrl}/${encoded}`;
 
     let r: Response;
-    if (getUrl.length <= MAX_URI_LENGTH) {
-      r = await fetch(getUrl, {
-        method: 'GET',
-      });
-    } else {
-      r = await fetch(svgUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: resolvedContent,
-      });
-    }
+
+    r = await (getUrl.length <= MAX_URI_LENGTH
+      ? fetch(getUrl, {
+          method: 'GET',
+        })
+      : fetch(svgUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: resolvedContent,
+        }));
 
     if (!r.ok) return NextResponse.json({ error: `Kroki failed: ${r.status}` }, { status: 502 });
 

@@ -1,0 +1,41 @@
+---
+title: API Gateway Schema
+description: User management, authentication, devices, and organizational data
+icon: Database
+---
+
+The API Gateway owns the core entities for user management, authentication, and device registry.
+
+<Diagram lang="plantuml" alt="API Gateway Database Schema" path="erd/api-gateway-schema.puml" />
+
+## Tables
+
+### users
+Core user accounts with authentication credentials. Supports email-based login with password hashing, timezone localization, and activity tracking.
+
+### api_tokens
+API access tokens for programmatic access and private device authentication. Supports scoped permissions and expiration.
+
+### user_sessions
+Active user sessions with JWT tokens. Tracks IP address, user agent, and automatic expiration for security.
+
+### audit_logs
+Complete audit trail of all user actions. Records who did what, when, and from where. Supports JSONB change tracking.
+
+### devices
+Monitored devices (both public and private). Tracks device state (pending/online/degraded/offline), heartbeat status, and monitoring configuration.
+
+**Types**:
+- `public`: Internet-accessible devices monitored via ICMP ping or HTTP
+- `private`: Behind NAT devices that send heartbeat signals
+
+### device_groups
+Logical grouping of devices for organizational purposes. Users can create groups with custom names and colors.
+
+### device_group_members
+Many-to-many relationship between devices and groups. A device can belong to multiple groups.
+
+## Referenced By
+
+- **Monitoring Service**: References `devices.id` and `users.id` for outage tracking
+- **Notification Service**: References `users.id` and `devices.id` for notification delivery

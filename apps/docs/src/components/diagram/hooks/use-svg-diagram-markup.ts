@@ -7,6 +7,7 @@ export const useSvgDiagramMarkup = ({ lang, path, chart }: DiagramParamsBase) =>
   const [isLoading, setIsLoading] = useState(true);
 
   const krokiApiUrl = useMemo(() => {
+    // For Mermaid, skip API call (render client-side)
     if (lang === 'mermaid') return '';
 
     if (path === '') {
@@ -14,9 +15,11 @@ export const useSvgDiagramMarkup = ({ lang, path, chart }: DiagramParamsBase) =>
     }
 
     const params = new URLSearchParams({ lang, path });
+
     return `/api/diagram?${params.toString()}`;
   }, [lang, path]);
 
+  // Fetch SVG from Kroki for non-Mermaid diagrams
   useEffect(() => {
     if (krokiApiUrl === '') return;
 
@@ -38,15 +41,34 @@ export const useSvgDiagramMarkup = ({ lang, path, chart }: DiagramParamsBase) =>
     });
   }, [krokiApiUrl]);
 
+  // Render Mermaid diagrams client-side
   useEffect(() => {
     if (lang !== 'mermaid') return;
-    if (!chart) return;
 
-    const renderChart = async () => {
+    const renderMermaid = async () => {
       const { default: mermaid } = await import('mermaid');
 
       try {
         setIsLoading(true);
+
+        // Fetch Mermaid content from file if path is provided
+        let mermaidContent = chart;
+
+        if (path) {
+          const params = new URLSearchParams({ lang, path });
+          const response = await fetch(`/api/diagram?${params.toString()}`);
+
+          if (!response.ok) throw new Error(`Failed to fetch Mermaid file: ${response.status}`);
+
+          mermaidContent = await response.text();
+        }
+
+        if (!mermaidContent) {
+          setIsLoading(false);
+
+          return;
+        }
+
         mermaid.initialize({
           startOnLoad: false,
           securityLevel: 'loose',
@@ -55,7 +77,7 @@ export const useSvgDiagramMarkup = ({ lang, path, chart }: DiagramParamsBase) =>
           theme: 'default',
         });
 
-        const { svg: mermaidSvg } = await mermaid.render(id, chart.replaceAll('\\n', '\n'));
+        const { svg: mermaidSvg } = await mermaid.render(id, mermaidContent.replaceAll('\\n', '\n'));
 
         setSvg(mermaidSvg);
         setIsLoading(false);
@@ -65,10 +87,10 @@ export const useSvgDiagramMarkup = ({ lang, path, chart }: DiagramParamsBase) =>
       }
     };
 
-    renderChart().catch(() => {
+    renderMermaid().catch(() => {
       console.error('Error while rendering mermaid');
     });
-  }, [chart, id]);
+  }, [lang, path, chart, id]);
 
   return { svg, isLoading };
 };

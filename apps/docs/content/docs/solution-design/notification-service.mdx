@@ -1,0 +1,97 @@
+---
+title: "Notification Service"
+description: "Multi-channel notification dispatcher with plugin architecture for outage alerts"
+icon: Bell
+---
+
+# Notification Service
+
+## Purpose
+
+Deliver outage and restoration alerts to users via multiple channels (Telegram, Email, SMS, Webhooks). Handle retries, templating, and user preferences for Ukraine's electricity infrastructure monitoring system.
+
+## Owners
+
+| Role | Value |
+|------|-------|
+| Owner | @Bob |
+| Team | Platform Engineering |
+| Repository | https://gitlab.com/group/notifications-service |
+
+## Flow Overview
+
+**Successful Delivery**: Event Consumer → Dispatcher → Template Engine → Channel Plugin → Delivery Tracker
+**Failed Delivery**: Event Consumer → Dispatcher → Channel Plugin (fails) → Retry Handler → Exponential Backoff → DLQ
+
+See [Successful Flow](/docs/sequence/notification-flow-success), [Retry Flow](/docs/sequence/notification-flow-retry), [Plugin Architecture](/docs/sequence/notification-plugin-architecture) for details.
+
+## Scope
+
+### In Scope
+- Multi-channel delivery: Telegram, Email, SMS, Webhooks
+- Plugin architecture for extensibility
+- Retry logic with exponential backoff (5 attempts: 5s, 15s, 45s, 2m, 5m)
+- Template engine with locale support (Ukrainian, English)
+- User preference management (priority, quiet hours, verification)
+- Delivery tracking and observability
+
+### Out of Scope
+- Event detection (Monitoring Service)
+- User registration (API Gateway)
+- Push notifications (future)
+- Voice calls (future)
+- Batching/digest notifications (future feature, schema exists)
+
+## Architecture
+
+### Components
+
+| Component | Pattern | Why |
+|-----------|---------|-----|
+| Event Consumer | RabbitMQ consumer | Decouples from monitoring, reliable delivery |
+| Dispatcher | Orchestrator | Single responsibility, coordinates flow |
+| Template Engine | Strategy pattern | Multi-channel formatting, locale support |
+| Channel Registry | Plugin registry | Runtime extensibility, loose coupling |
+| Channel Plugins | Interface-based | Easy to add new channels without core changes |
+| Delivery Tracker | Persistence layer | Audit trail, retry decisions, observability |
+| Retry Handler | Exponential backoff | Resilience against transient failures |
+
+### Technology Stack
+
+| Technology | Why |
+|------------|-----|
+| **Go** | Goroutines for concurrent channel delivery, interfaces for plugins |
+| **PostgreSQL** | JSONB for channel configs, transaction support for delivery tracking |
+| **RabbitMQ** | Reliable event consumption, DLQ support |
+| **SMTP/Telegram/Twilio** | Industry-standard channel integrations |
+
+### Key Patterns
+
+- **Plugin Architecture**: Common `NotificationChannel` interface enables adding channels without core changes
+- **Template Strategy**: Channel-specific formatting (Markdown/HTML/Plain text) via templates
+- **Retry with Backoff**: Exponential delays (5s → 5m) handle transient failures in Ukraine's unstable infrastructure
+- **Circuit Breaker**: Failing channels don't block other channels (future enhancement)
+- **Cache-Aside**: 5-minute cache for user preferences reduces DB load
+- **Event-Driven**: Async processing, independent scaling from monitoring
+
+## Risks & Mitigation
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| Channel API outages (Telegram, Twilio) | High | Retry logic, DLQ, fallback channels, circuit breaker |
+| Notification storms (mass outages) | High | Rate limiting per channel, batch processing (future), connection pooling |
+| Template injection vulnerabilities | Medium | Strict variable whitelisting, no code execution, sanitization |
+| User preference cache staleness | Low | 5m TTL, invalidate on preference updates |
+| RabbitMQ unavailable | High | Consumer reconnection logic, event persistence in queue |
+| International SMS costs | Medium | User verification required, cost alerts, SMS as fallback only |
+
+## Additional Documentation
+
+- **Architecture**: [C3 Component Diagram](/docs/c4/c3) · [Service Components](/docs/c4/services/notification-service)
+- **Service**: [Notification Service](/docs/c4/services/notification-service) (configuration, deployment, operations)
+- **Database**: [Notification Service Schema](/docs/erd/notification-service) · [Complete Schema](/docs/erd/complete-schema)
+- **Related**: [Monitoring Service](/docs/solution-design/solution-design/monitoring-service)
+
+---
+
+*This design reflects production architecture for Ukraine's electricity infrastructure monitoring notifications.*

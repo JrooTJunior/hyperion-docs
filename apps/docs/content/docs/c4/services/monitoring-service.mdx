@@ -1,0 +1,126 @@
+---
+title: Monitoring Service
+description: Device availability monitoring with ping and heartbeat mechanisms
+icon: Activity
+---
+
+Monitors device availability through active pings (public devices) and passive heartbeats (private devices). Detects outages and restorations, publishing events to RabbitMQ for notification delivery.
+
+## Service Information
+
+| Property      | Value                                        |
+|---------------|----------------------------------------------|
+| Owner         | @Alice                                       |
+| Repository    | https://gitlab.com/group/monitoring-service  |
+| Language      | Go                                           |
+| Message Queue | RabbitMQ                                     |
+| Database      | PostgreSQL                                   |
+
+## Resources
+
+| Property          | Value                                               |
+|-------------------|-----------------------------------------------------|
+| Grafana Dashboard | https://grafana.svc.example.com/monitoring-service  |
+| Logs              | https://kibana.svc.example.com/monitoring-service   |
+
+## Architecture
+
+<Diagram lang="plantuml" alt="Component Diagram" path="c4/c3.puml" />
+
+**Solution Design**: [Monitoring Service Solution Design](/docs/solution-design/solution-design/monitoring-service) - Architectural decisions, patterns, risks
+
+**System Context**: [C1](/docs/c4/c1) · [C2](/docs/c4/c2) · [C3](/docs/c4/c3)
+
+**Process Flows**: [Ping Flow](/docs/sequence/monitoring-ping-flow) · [Heartbeat Flow](/docs/sequence/monitoring-heartbeat-flow) · [State Machine](/docs/sequence/monitoring-state-machine)
+
+**Database**: [Monitoring Service Schema](/docs/erd/monitoring-service) · [Complete Schema](/docs/erd/complete-schema)
+
+## Configuration
+
+```bash
+# Database
+DATABASE_URL=postgres://user:pass@localhost:5432/monitoring
+
+# RabbitMQ
+RABBITMQ_URL=amqp://user:pass@localhost:5672/
+RABBITMQ_EXCHANGE=events
+
+# Ping configuration
+PING_INTERVAL=60s              # How often to ping devices
+PING_TIMEOUT=5s                # Max wait for ping response
+PING_FAILURE_THRESHOLD=3       # Consecutive failures before offline
+PING_WORKER_POOL_SIZE=100      # Concurrent ping operations
+
+# Heartbeat configuration
+HEARTBEAT_INTERVAL=30s                # Expected heartbeat frequency from devices
+HEARTBEAT_STALENESS_THRESHOLD=90s     # Time before device considered offline (3x interval)
+HEARTBEAT_CHECK_INTERVAL=60s          # How often to check for stale heartbeats
+
+# State manager
+STATE_CACHE_TTL=5m             # In-memory cache TTL
+STATE_CACHE_SIZE=10000         # Max cached devices
+```
+
+## Event Payloads
+
+### outage.detected
+
+```json
+{
+  "event_type": "outage.detected",
+  "device_id": "dev_123",
+  "device_name": "Home Router",
+  "timestamp": "2025-02-02T12:00:00Z",
+  "detection_method": "ping",  // or "heartbeat"
+  "last_seen": "2025-02-02T11:55:00Z"
+}
+```
+
+### outage.restored
+
+```json
+{
+  "event_type": "outage.restored",
+  "device_id": "dev_123",
+  "device_name": "Home Router",
+  "timestamp": "2025-02-02T14:15:00Z",
+  "outage_duration": "2h15m",
+  "detection_method": "ping"
+}
+```
+
+## Monitoring & Alerts
+
+### Prometheus Metrics
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `monitoring_pings_total{status, protocol}` | Counter | Total pings executed |
+| `monitoring_ping_duration_seconds` | Histogram | Ping latency distribution |
+| `monitoring_heartbeats_total` | Counter | Total heartbeats received |
+| `monitoring_devices_by_state{state}` | Gauge | Device count per state |
+| `monitoring_state_transitions_total{from, to}` | Counter | State transition counts |
+
+### Alerts
+
+| Alert | Threshold | Action |
+|-------|-----------|--------|
+| High ping failure rate | >10% | Check network, investigate failures |
+| Stale heartbeat processor | No heartbeats in 5min | Restart consumer, check RabbitMQ |
+| State cache thrashing | Evictions >1000/min | Increase cache size or TTL |
+| RabbitMQ publish failures | Any failures | Check RabbitMQ connection, investigate backpressure |
+
+## Deployment
+
+**Docker**: `docker run -e DATABASE_URL=... -e RABBITMQ_URL=... monitoring-service:latest`
+
+**Health Check**: `GET /health` returns `200 OK` when service is healthy
+
+**Dependencies**:
+- PostgreSQL 14+
+- RabbitMQ 3.12+
+- Network access to monitored devices (for ICMP/HTTP)
+
+## Related Services
+
+- [Notification Service](/docs/c4/services/notification-service) - Consumes outage events, sends notifications to users

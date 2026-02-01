@@ -1,0 +1,90 @@
+---
+title: "Monitoring Service"
+description: "Device availability monitoring with active ping and passive heartbeat mechanisms"
+icon: Activity
+---
+
+# Monitoring Service
+
+## Purpose
+
+Monitor device availability for Ukraine's electricity infrastructure. Detect outages via active ping (public devices) or passive heartbeat (private devices), publish events to RabbitMQ for notifications.
+
+## Owners
+
+| Role | Value |
+|------|-------|
+| Owner | @Alice |
+| Team | Platform Engineering |
+| Repository | https://gitlab.com/group/monitoring-service |
+
+## Flow Overview
+
+**Active Monitoring**: Ping Scheduler → Worker Pool (ICMP/HTTP) → State Manager → Event Publisher
+**Passive Monitoring**: Device Heartbeat → RabbitMQ → Staleness Checker → State Manager → Event Publisher
+
+See [Ping Flow](/docs/sequence/monitoring-ping-flow), [Heartbeat Flow](/docs/sequence/monitoring-heartbeat-flow), [State Machine](/docs/sequence/monitoring-state-machine) for details.
+
+## Scope
+
+### In Scope
+- Active monitoring (ICMP/HTTP ping) for public devices
+- Passive monitoring (heartbeat) for private devices behind NAT
+- State machine: `pending` → `online` → `degraded` → `offline`
+- Event publishing: `outage.detected`, `outage.restored`
+- Maintenance window support
+
+### Out of Scope
+- Notification delivery (Notification Service)
+- Device registration (API Gateway)
+- Analytics dashboard (future)
+
+## Architecture
+
+### Components
+
+| Component | Pattern | Why |
+|-----------|---------|-----|
+| Ping Scheduler | Cron-based | Simple, reliable periodic execution |
+| Ping Executor | Worker pool (100) | Bounded concurrency, scales to 10k+ devices |
+| Heartbeat Processor | Event consumer | Async, decoupled from device logic |
+| State Manager | State machine + cache | Predictable transitions, low DB load |
+| Outage Detector | Event publisher | Loose coupling with notification system |
+
+### Technology Stack
+
+| Technology | Why |
+|------------|-----|
+| **Go** | Goroutines for concurrency, low memory footprint |
+| **PostgreSQL** | ACID transactions, time-series partitioning for metrics |
+| **RabbitMQ** | Reliable event delivery, message routing |
+| **ICMP/HTTP** | ICMP: fast, low overhead; HTTP: firewall-friendly |
+
+### Key Patterns
+
+- **Worker Pool**: Bounded concurrency prevents resource exhaustion (100 concurrent pings)
+- **State Machine**: Explicit transitions avoid race conditions, provide audit trail
+- **Event-Driven**: Decouples monitoring from notifications, enables independent scaling
+- **Cache-Aside**: In-memory state cache (5m TTL) reduces DB load by 80%
+- **Time-Series Partitioning**: Monthly partitions on `device_metrics` for fast queries
+
+## Risks & Mitigation
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| Network instability in Ukraine | High | 3-failure threshold, adaptive intervals, smart retries |
+| Large device fleet (>10k) | High | Worker pool, batch processing (1000/batch), connection pooling |
+| False positives during maintenance | Medium | Maintenance windows disable monitoring/notifications |
+| RabbitMQ unavailable | High | Circuit breaker, retry logic, DLQ |
+| State cache thrashing | Medium | TTL eviction (5m), bounded size (10k entries) |
+
+## Additional Documentation
+
+- **Architecture**: [C3 Component Diagram](/docs/c4/c3)
+- **Service**: [Monitoring Service](/docs/c4/services/monitoring-service) (configuration, deployment, operations)
+- **Database**: [Monitoring Service Schema](/docs/erd/monitoring-service)
+- **Related**: [Notification Service](/docs/solution-design/solution-design/notification-service)
+
+---
+
+*This design reflects production architecture for Ukraine's electricity infrastructure monitoring.*

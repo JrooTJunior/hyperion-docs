@@ -1,0 +1,146 @@
+---
+title: Notification Service
+description: Multi-channel notification dispatcher with plugin architecture
+icon: Bell
+---
+
+Delivers outage and restoration alerts via Telegram, Email, SMS, and Webhooks. Consumes events from RabbitMQ, handles retries with exponential backoff, and tracks delivery status.
+
+## Service Information
+
+| Property      | Value                                          |
+|---------------|------------------------------------------------|
+| Owner         | @Bob                                           |
+| Repository    | https://gitlab.com/group/notifications-service |
+| Language      | Go                                             |
+| Message Queue | RabbitMQ                                       |
+| Database      | PostgreSQL                                     |
+
+## Resources
+
+| Property          | Value                                                 |
+|-------------------|-------------------------------------------------------|
+| Grafana Dashboard | https://grafana.svc.example.com/notifications-service |
+| Logs              | https://kibana.svc.example.com/notifications-service  |
+
+## Architecture
+
+<Diagram lang="plantuml" alt="Notification Service Components" path="c4/services/notification-service.puml" />
+
+**Solution Design**: [Notification Service Solution Design](/docs/solution-design/solution-design/notification-service) - Architectural decisions, patterns, risks
+
+**System Context**: [C1](/docs/c4/c1) · [C2](/docs/c4/c2) · [C3](/docs/c4/c3)
+
+**Process Flows**: [Successful Delivery](/docs/sequence/notification-flow-success) · [Failed Delivery & Retry](/docs/sequence/notification-flow-retry) · [Plugin Architecture](/docs/sequence/notification-plugin-architecture)
+
+**Database**: [Notification Service Schema](/docs/erd/notification-service) · [Complete Schema](/docs/erd/complete-schema)
+
+## Configuration
+
+```bash
+# Database
+DATABASE_URL=postgres://user:pass@localhost:5432/monitoring
+
+# RabbitMQ
+RABBITMQ_URL=amqp://user:pass@localhost:5672/
+RABBITMQ_QUEUE=outages
+RABBITMQ_EXCHANGE=events
+
+# Retry configuration
+RETRY_MAX_ATTEMPTS=5                # Maximum delivery attempts
+RETRY_BASE_DELAY=5s                 # Initial retry delay (exponential: 5s, 15s, 45s, 2m, 5m)
+
+# Cache configuration
+USER_PREFERENCE_CACHE_TTL=5m        # User preference cache duration
+
+# Channel: Telegram
+TELEGRAM_BOT_TOKEN=...              # Bot API token
+
+# Channel: Email
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USERNAME=...
+SMTP_PASSWORD=...
+
+# Channel: SMS
+SMS_PROVIDER=twilio                 # or "vonage"
+TWILIO_ACCOUNT_SID=...
+TWILIO_AUTH_TOKEN=...
+TWILIO_FROM_NUMBER=...
+
+# Channel: Webhook
+WEBHOOK_TIMEOUT=10s                 # Max wait for webhook response
+WEBHOOK_HMAC_SECRET=...             # For signature verification
+```
+
+## Event Payloads
+
+### outage.detected
+
+```json
+{
+  "event_type": "outage.detected",
+  "device_id": "dev_123",
+  "device_name": "Home Router",
+  "timestamp": "2025-02-02T12:00:00Z",
+  "detection_method": "ping",
+  "last_seen": "2025-02-02T11:55:00Z"
+}
+```
+
+### outage.restored
+
+```json
+{
+  "event_type": "outage.restored",
+  "device_id": "dev_123",
+  "device_name": "Home Router",
+  "timestamp": "2025-02-02T14:15:00Z",
+  "outage_duration": "2h15m",
+  "detection_method": "ping"
+}
+```
+
+## Monitoring & Alerts
+
+### Prometheus Metrics
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `notification_deliveries_total{status, channel}` | Counter | Total notification deliveries by status and channel |
+| `notification_delivery_duration_seconds` | Histogram | Delivery latency distribution |
+| `notification_retries_total{channel}` | Counter | Total retry attempts per channel |
+| `notification_dlq_total{channel}` | Counter | Notifications sent to Dead Letter Queue |
+| `notification_template_errors_total` | Counter | Template rendering failures |
+| `notification_channel_errors_total{channel, error_type}` | Counter | Channel-specific errors |
+
+### Alerts
+
+| Alert | Threshold | Action |
+|-------|-----------|--------|
+| High delivery failure rate | >5% failures | Check channel APIs, investigate errors, verify credentials |
+| DLQ accumulation | >100 messages | Review DLQ, identify patterns, fix root cause |
+| Template rendering failures | Any failures | Check template syntax, verify variable mapping |
+| Channel API unavailable | 3+ consecutive failures | Enable circuit breaker, check channel status pages |
+| Retry queue backlog | >1000 pending | Scale workers, investigate slow channels |
+
+## Deployment
+
+**Docker**: `docker run -e DATABASE_URL=... -e RABBITMQ_URL=... -e TELEGRAM_BOT_TOKEN=... notification-service:latest`
+
+**Health Check**: `GET /health` returns `200 OK` when service is healthy
+
+**Dependencies**:
+- PostgreSQL 14+
+- RabbitMQ 3.12+
+- External APIs: Telegram, SMTP server, Twilio/Vonage (for SMS)
+
+**Supported Channels**:
+- **Telegram**: Bot API, Markdown formatting
+- **Email**: SMTP, HTML templates
+- **SMS**: Twilio/Vonage, 160 char limit
+- **Webhook**: HTTP POST, HMAC signatures
+
+## Related Services
+
+- [Monitoring Service](/docs/c4/services/monitoring-service) - Publishes outage events consumed by this service

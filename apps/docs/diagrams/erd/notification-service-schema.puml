@@ -1,0 +1,122 @@
+@startuml
+!define Primary(x) <b>x</b>
+!define Foreign(x) <i>x</i>
+!define NotNull(x) x
+
+hide methods
+hide stereotypes
+
+package "Notification Service Database" {
+  entity "user_channels" {
+    Primary(id) : UUID
+    --
+    Foreign(user_id) : UUID
+    NotNull(channel_type) : VARCHAR(50)
+    NotNull(config) : JSONB
+    enabled : BOOLEAN
+    priority : INT
+    quiet_hours_start : TIME
+    quiet_hours_end : TIME
+    NotNull(created_at) : TIMESTAMP
+    NotNull(updated_at) : TIMESTAMP
+    verified : BOOLEAN
+    verified_at : TIMESTAMP
+    --
+    CHECK(channel_type IN ('telegram', 'email', 'sms', 'webhook'))
+    CHECK(priority >= 1 AND priority <= 10)
+    UNIQUE(user_id, channel_type)
+    INDEX(user_id, enabled)
+  }
+
+  entity "notification_deliveries" {
+    Primary(id) : UUID
+    --
+    Foreign(user_id) : UUID
+    Foreign(device_id) : UUID
+    Foreign(outage_id) : UUID
+    Foreign(channel_id) : UUID
+    NotNull(event_type) : VARCHAR(50)
+    NotNull(channel_type) : VARCHAR(50)
+    recipient : VARCHAR(255)
+    NotNull(status) : VARCHAR(50)
+    message_content : TEXT
+    attempt_count : INT
+    error_message : TEXT
+    NotNull(created_at) : TIMESTAMP
+    updated_at : TIMESTAMP
+    sent_at : TIMESTAMP
+    delivered_at : TIMESTAMP
+    external_id : VARCHAR(255)
+    --
+    CHECK(event_type IN ('outage.detected', 'outage.restored', 'test'))
+    CHECK(status IN ('pending', 'sent', 'delivered', 'failed'))
+    CHECK(attempt_count <= 5)
+    INDEX(user_id, created_at DESC)
+    INDEX(device_id, created_at DESC)
+    INDEX(status, created_at)
+    INDEX(channel_type, status)
+  }
+
+  entity "notification_templates" {
+    Primary(id) : UUID
+    --
+    NotNull(channel_type) : VARCHAR(50)
+    NotNull(event_type) : VARCHAR(50)
+    NotNull(locale) : VARCHAR(10)
+    NotNull(subject_template) : TEXT
+    NotNull(body_template) : TEXT
+    variables : TEXT[]
+    NotNull(created_at) : TIMESTAMP
+    NotNull(updated_at) : TIMESTAMP
+    is_active : BOOLEAN
+    --
+    UNIQUE(channel_type, event_type, locale)
+    INDEX(channel_type, event_type)
+  }
+
+  entity "notification_rules" {
+    Primary(id) : UUID
+    --
+    Foreign(user_id) : UUID
+    NotNull(name) : VARCHAR(255)
+    conditions : JSONB
+    actions : JSONB
+    priority : INT
+    enabled : BOOLEAN
+    NotNull(created_at) : TIMESTAMP
+    NotNull(updated_at) : TIMESTAMP
+    --
+    INDEX(user_id, enabled)
+  }
+
+  entity "notification_batches" {
+    Primary(id) : UUID
+    --
+    Foreign(user_id) : UUID
+    NotNull(digest_type) : VARCHAR(50)
+    NotNull(period_start) : TIMESTAMP
+    NotNull(period_end) : TIMESTAMP
+    event_count : INT
+    NotNull(status) : VARCHAR(50)
+    sent_at : TIMESTAMP
+    --
+    CHECK(digest_type IN ('hourly', 'daily', 'weekly'))
+    CHECK(status IN ('pending', 'sent', 'failed'))
+    INDEX(user_id, period_start DESC)
+  }
+
+  entity "notification_batch_items" {
+    Primary(id) : UUID
+    --
+    Foreign(batch_id) : UUID
+    Foreign(delivery_id) : UUID
+    --
+    INDEX(batch_id)
+  }
+
+  user_channels ||--o{ notification_deliveries
+  notification_batches ||--o{ notification_batch_items
+  notification_batch_items }o--|| notification_deliveries
+}
+
+@enduml

@@ -1,0 +1,80 @@
+@startuml
+!include <C4/C4_Component>
+!include services/common-definitions.puml
+
+title Component diagram for Electricity Monitoring System
+
+LAYOUT_LEFT_RIGHT()
+
+Person(user, "User")
+System_Ext(privateDevice, "Private Device")
+System_Ext(publicDevice, "Public Device")
+System_Ext(notificationChannels, "Notification Channels")
+
+ContainerDb(database, "Database", "PostgreSQL")
+ContainerQueue(messageQueue, "Message Queue", "RabbitMQ")
+
+Container_Boundary(api, "API Gateway") {
+    Component(authMiddleware, "Auth Middleware", "Go", "JWT validation and user authentication")
+    Component(deviceRoutes, "Device Routes", "Go, GIN", "Device registration and management endpoints")
+    Component(statusRoutes, "Status Routes", "Go, GIN", "Device status and outage history endpoints")
+    Component(heartbeatEndpoint, "Heartbeat Endpoint", "Go, GIN", "Receives health checks from private devices")
+    Component(eventPublisher, "Event Publisher", "Go", "Publishes device events to message queue")
+}
+
+Container_Boundary(monitoring, "Monitoring Service") {
+    Component(pingScheduler, "Ping Scheduler", "Go, Cron", "Schedules periodic pings for public devices") [[/docs/c4/services/monitoring-service]]
+    Component(pingExecutor, "Ping Executor", "Go, Worker Pool", "Executes ICMP/HTTP pings concurrently") [[/docs/c4/services/monitoring-service]]
+    Component(heartbeatProcessor, "Heartbeat Processor", "Go", "Processes incoming heartbeats from private devices") [[/docs/c4/services/monitoring-service]]
+    Component(outageDetector, "Outage Detector", "Go", "Detects outages and restorations based on state transitions") [[/docs/c4/services/monitoring-service]]
+    Component(stateManager, "State Manager", "Go", "Tracks device states (online/offline) and transitions") [[/docs/c4/services/monitoring-service]]
+
+    note right of monitoring
+        **Detailed Documentation:**
+        [[/docs/c4/services/monitoring-service Monitoring Service Details]]
+    end note
+}
+
+Container_Boundary(notification, "Notification Service") {
+    Component(notificationDispatcher, "Notification Dispatcher", "Go", "Multi-channel notification system") [[/docs/c4/services/notification-service]]
+
+    note right of notification
+        **Detailed Documentation:**
+        [[/docs/c4/services/notification-service Notification Service Details]]
+    end note
+}
+
+' API Gateway relationships
+Rel(user, deviceRoutes, "Manages devices", "HTTPS/JSON")
+Rel(user, statusRoutes, "Views status", "HTTPS/JSON")
+Rel(privateDevice, heartbeatEndpoint, "Sends heartbeats", "HTTPS/JSON")
+
+Rel(authMiddleware, deviceRoutes, "Authenticates")
+Rel(authMiddleware, statusRoutes, "Authenticates")
+
+Rel(deviceRoutes, database, "CRUD operations", "SQL")
+Rel(statusRoutes, database, "Reads status", "SQL")
+Rel(heartbeatEndpoint, eventPublisher, "Publishes heartbeat event")
+Rel(eventPublisher, messageQueue, "Publishes events", $PROTOCOL_AMQP)
+
+' Monitoring Service relationships
+Rel(pingScheduler, database, "Fetches public devices", "SQL")
+Rel(pingScheduler, pingExecutor, "Schedules ping task")
+Rel(pingExecutor, publicDevice, "Pings device", "ICMP/HTTP")
+Rel(pingExecutor, stateManager, "Reports ping result")
+
+Rel(messageQueue, heartbeatProcessor, "Delivers heartbeat events", $PROTOCOL_AMQP)
+Rel(heartbeatProcessor, stateManager, "Updates heartbeat timestamp")
+
+Rel(stateManager, database, "Updates device state", "SQL")
+Rel(stateManager, outageDetector, "Notifies state change")
+Rel(outageDetector, messageQueue, "Publishes events (outage.detected, outage.restored)", $PROTOCOL_AMQP)
+
+' Notification Service relationships
+Rel(messageQueue, notificationDispatcher, "Delivers outage events", $PROTOCOL_AMQP)
+Rel(notificationDispatcher, database, "Reads user preferences", $PROTOCOL_SQL)
+Rel(notificationDispatcher, notificationChannels, "Sends notifications", $PROTOCOL_HTTPS)
+
+SHOW_LEGEND()
+
+@enduml

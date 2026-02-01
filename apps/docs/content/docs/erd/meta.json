@@ -1,0 +1,9 @@
+{
+  "title": "Database Schema",
+  "pages": [
+    "complete-schema",
+    "api-gateway",
+    "monitoring-service",
+    "notification-service"
+  ]
+}

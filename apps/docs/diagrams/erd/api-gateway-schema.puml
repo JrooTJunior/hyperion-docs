@@ -1,0 +1,136 @@
+@startuml
+!define Primary(x) <b>x</b>
+!define Foreign(x) <i>x</i>
+!define NotNull(x) x
+
+hide methods
+hide stereotypes
+
+package "API Gateway Database" {
+  entity "users" {
+    Primary(id) : UUID
+    --
+    NotNull(email) : VARCHAR(255)
+    NotNull(password_hash) : VARCHAR(255)
+    NotNull(full_name) : VARCHAR(255)
+    phone : VARCHAR(50)
+    timezone : VARCHAR(50)
+    NotNull(created_at) : TIMESTAMP
+    NotNull(updated_at) : TIMESTAMP
+    last_login_at : TIMESTAMP
+    is_active : BOOLEAN
+    --
+    UNIQUE(email)
+  }
+
+  entity "api_tokens" {
+    Primary(id) : UUID
+    --
+    Foreign(user_id) : UUID
+    NotNull(token_hash) : VARCHAR(255)
+    NotNull(name) : VARCHAR(255)
+    description : TEXT
+    scopes : TEXT[]
+    last_used_at : TIMESTAMP
+    expires_at : TIMESTAMP
+    NotNull(created_at) : TIMESTAMP
+    is_active : BOOLEAN
+    --
+    INDEX(user_id)
+    INDEX(token_hash)
+  }
+
+  entity "user_sessions" {
+    Primary(id) : UUID
+    --
+    Foreign(user_id) : UUID
+    NotNull(session_token) : VARCHAR(255)
+    ip_address : INET
+    user_agent : TEXT
+    NotNull(created_at) : TIMESTAMP
+    NotNull(expires_at) : TIMESTAMP
+    last_activity_at : TIMESTAMP
+    --
+    INDEX(user_id)
+    INDEX(session_token)
+  }
+
+  entity "audit_logs" {
+    Primary(id) : UUID
+    --
+    Foreign(user_id) : UUID
+    NotNull(action) : VARCHAR(100)
+    resource_type : VARCHAR(50)
+    resource_id : UUID
+    changes : JSONB
+    ip_address : INET
+    user_agent : TEXT
+    NotNull(created_at) : TIMESTAMP
+    --
+    INDEX(user_id, created_at DESC)
+    INDEX(resource_type, resource_id)
+    INDEX(created_at)
+  }
+
+  entity "devices" {
+    Primary(id) : UUID
+    --
+    Foreign(user_id) : UUID
+    NotNull(name) : VARCHAR(255)
+    description : TEXT
+    NotNull(type) : VARCHAR(50)
+    endpoint : VARCHAR(255)
+    protocol : VARCHAR(10)
+    NotNull(state) : VARCHAR(20)
+    last_seen : TIMESTAMP
+    last_heartbeat : TIMESTAMP
+    failure_count : INT
+    ping_interval : INT
+    ping_timeout : INT
+    heartbeat_interval : INT
+    NotNull(created_at) : TIMESTAMP
+    NotNull(updated_at) : TIMESTAMP
+    --
+    CHECK(type IN ('public', 'private'))
+    CHECK(protocol IN ('icmp', 'http', NULL))
+    CHECK(state IN ('pending', 'online', 'degraded', 'offline'))
+    INDEX(user_id)
+    INDEX(state)
+    INDEX(last_heartbeat)
+  }
+
+  entity "device_groups" {
+    Primary(id) : UUID
+    --
+    Foreign(user_id) : UUID
+    NotNull(name) : VARCHAR(255)
+    description : TEXT
+    color : VARCHAR(7)
+    NotNull(created_at) : TIMESTAMP
+    NotNull(updated_at) : TIMESTAMP
+    --
+    INDEX(user_id)
+  }
+
+  entity "device_group_members" {
+    Primary(id) : UUID
+    --
+    Foreign(group_id) : UUID
+    Foreign(device_id) : UUID
+    NotNull(added_at) : TIMESTAMP
+    --
+    UNIQUE(group_id, device_id)
+    INDEX(group_id)
+    INDEX(device_id)
+  }
+
+  users ||--o{ api_tokens
+  users ||--o{ user_sessions
+  users ||--o{ audit_logs
+  users ||--o{ devices
+  users ||--o{ device_groups
+  devices ||--o{ device_group_members
+  device_groups ||--o{ device_group_members
+}
+
+@enduml

@@ -38,7 +38,10 @@ export const ExportMenu: FC<ExportMenuProps> = ({ svg, diagramId, className }) =
     };
 
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
   }, [open]);
 
   return (
@@ -46,12 +49,14 @@ export const ExportMenu: FC<ExportMenuProps> = ({ svg, diagramId, className }) =
       <button
         type="button"
         className="group flex items-center gap-2 bg-zinc-300 hover:bg-zinc-400/50 p-2 rounded-md text-zinc-700 text-xs transition-colors duration-200 cursor-pointer"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          setOpen((prev) => !prev);
+        }}
       >
         <DownloadIcon className="size-3 group-hover:scale-120 transition-transform duration-200" />
         Export
       </button>
-      {open && (
+      {open ? (
         <div className="right-0 z-50 absolute border-zinc-300 bg-white shadow-lg mt-1 border rounded-md min-w-[120px] overflow-hidden">
           {EXPORT_OPTIONS.map(({ label, icon: Icon, action }) => (
             <button
@@ -69,7 +74,7 @@ export const ExportMenu: FC<ExportMenuProps> = ({ svg, diagramId, className }) =
             </button>
           ))}
         </div>
-      )}
+      ) : null}
     </div>
   );
 };

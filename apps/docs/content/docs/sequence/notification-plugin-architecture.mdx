@@ -1,0 +1,61 @@
+---
+title: Plugin Architecture
+description: Multi-channel notification plugin system
+icon: Puzzle
+---
+
+Shows the plugin-based architecture that enables multi-channel notification delivery with a common interface.
+
+<Diagram lang="mermaid" alt="Plugin Architecture" path="sequence/notification-plugin-architecture.mermaid" />
+
+## Plugin Interface
+
+All channel plugins implement a common interface:
+
+```go
+type NotificationChannel interface {
+    Send(ctx context.Context, recipient string, message Message) error
+    Validate(config ChannelConfig) error
+    Name() string
+}
+```
+
+## Available Plugins
+
+| Plugin | Integration | Key Features |
+|--------|-------------|--------------|
+| Telegram | Bot API | Markdown formatting, inline buttons, group support |
+| Email | SMTP | HTML templates, attachments, CC/BCC |
+| SMS | Twilio/Vonage | 160 char limit, international numbers |
+| Webhook | HTTP POST | Custom headers, HMAC signatures, timeouts |
+
+## Plugin Registration
+
+Plugins are registered at startup in the **Channel Registry** (in-memory map). The dispatcher looks up plugins by channel type.
+
+## Configuration Storage
+
+Channel-specific configuration (tokens, API keys, endpoints) is stored in `user_channels.config` as JSONB:
+
+```json
+{
+  "telegram": {"chat_id": "-100...", "bot_token": "..."},
+  "email": {"address": "...", "format": "html"},
+  "sms": {"phone": "+380...", "provider": "twilio"},
+  "webhook": {"url": "https://...", "secret": "..."}
+}
+```
+
+## Adding New Channels
+
+To add a new channel:
+1. Implement `NotificationChannel` interface
+2. Register plugin in `ChannelRegistry`
+3. Add channel-specific configuration schema
+4. Create message template for the channel
+
+## Related
+
+- [Successful Delivery](/docs/sequence/notification-flow-success) - Delivery flow
+- [Failed Delivery with Retry](/docs/sequence/notification-flow-retry) - Retry logic
+- [Notification Service](/docs/c4/services/notification-service) - Full service documentation

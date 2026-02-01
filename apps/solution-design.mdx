@@ -1,0 +1,106 @@
+---
+title: "Solution Design"
+description: "{{description}}"
+index: false
+---
+
+# {{title}}
+
+## Purpose
+
+[Vision of the solution (e.g., create a payment calculation service, implement user authentication, etc.)]
+
+## Owners
+
+- **Product Manager**: {{productManager}}
+- **Team**: {{team}}
+
+## Flow Overview
+
+<Mermaid
+    chart="
+sequenceDiagram
+    participant User as 👤 User
+    participant Frontend as 🖥️ Frontend
+    participant Backend as ⚙️ Backend
+    participant Database as 🗄️ Database
+    participant External as 🌐 External API
+
+    User->>Frontend: [Action]
+    Frontend->>Backend: [API Call]
+    Backend->>Database: [Query]
+    Database-->>Backend: [Response]
+    Backend->>External: [External Call]
+    External-->>Backend: [Response]
+    Backend-->>Frontend: [Response]
+    Frontend-->>User: [Result]
+"
+/>
+
+## Scope
+
+### In Scope
+- [ ] [Feature/component 1]
+- [ ] [Feature/component 2]
+- [ ] [Feature/component 3]
+
+### Out of Scope
+- [ ] [Feature/component 1]
+- [ ] [Feature/component 2]
+- [ ] [Feature/component 3]
+
+## Risks & Solution
+
+### Technical Risks
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| [Risk 1] | High/Medium/Low | [Mitigation strategy] |
+| [Risk 2] | High/Medium/Low | [Mitigation strategy] |
+
+### Stability Concerns
+- [ ] [Stability concern 1]
+- [ ] [Stability concern 2]
+
+### User Communication
+- [ ] [Communication requirement 1]
+- [ ] [Communication requirement 2]
+
+## Research
+
+[Optional block for research findings, POCs, experiments, or technical investigations]
+
+### Research Findings
+- [Finding 1]
+- [Finding 2]
+
+### POC Results
+- [POC result 1]
+- [POC result 2]
+
+## Additional Requirements
+
+### Backend
+- [ ] [Backend requirement 1]
+- [ ] [Backend requirement 2]
+
+### Frontend
+- [ ] [Frontend requirement 1]
+- [ ] [Frontend requirement 2]
+
+### Cocoa
+- [ ] [Cocoa requirement 1]
+- [ ] [Cocoa requirement 2]
+
+### QA
+- [ ] [QA requirement 1]
+- [ ] [QA requirement 2]
+
+## Additional Documentation
+
+- **JIRA**: [Link to JIRA ticket/epic]
+- **Design**: [Link to design mockups/figma]
+- **ADR**: [Link to Architecture Decision Record]
+
+---
+
+*This solution design should be reviewed and updated as implementation progresses.*

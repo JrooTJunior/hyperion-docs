@@ -1,0 +1,30 @@
+sequenceDiagram
+    participant ND as Notification Dispatcher
+    participant TP as Telegram Plugin
+    participant TA as Telegram API
+    participant DT as Delivery Tracker
+    participant RH as Retry Handler
+
+    ND->>TP: Send(recipient, message)
+    TP->>TA: HTTP POST /sendMessage
+    TA-->>TP: 503 Service Unavailable
+    TP->>DT: Report failure (attempt 1)
+    DT->>RH: Schedule retry (5s backoff)
+
+    Note over RH: Wait 5 seconds
+
+    RH->>ND: Re-dispatch notification
+    ND->>TP: Send(recipient, message)
+    TP->>TA: HTTP POST /sendMessage
+    TA-->>TP: 503 Service Unavailable
+    TP->>DT: Report failure (attempt 2)
+    DT->>RH: Schedule retry (15s backoff)
+
+    Note over RH: Wait 15 seconds
+
+    RH->>ND: Re-dispatch notification
+    ND->>TP: Send(recipient, message)
+    TP->>TA: HTTP POST /sendMessage
+    TA-->>TP: 200 OK
+    TP->>DT: Report success
+    DT->>DB: Record delivery

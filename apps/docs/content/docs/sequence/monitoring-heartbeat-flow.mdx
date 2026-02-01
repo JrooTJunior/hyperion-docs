@@ -1,0 +1,36 @@
+---
+title: Heartbeat Flow
+description: Passive monitoring of private devices via heartbeat signals
+icon: Heart
+---
+
+Shows how private devices (behind NAT/firewall) send periodic heartbeats to the Monitoring Service to indicate they are online.
+
+<Diagram lang="mermaid" alt="Heartbeat Flow" path="sequence/monitoring-heartbeat-flow.mermaid" />
+
+## Process Overview
+
+1. Private device sends heartbeat to API Gateway every 30 seconds
+2. API Gateway publishes heartbeat event to RabbitMQ
+3. **Heartbeat Processor** in Monitoring Service consumes the event
+4. **State Manager** updates device's last heartbeat timestamp
+5. **Staleness Checker** runs every 60 seconds to detect stale heartbeats (>90s)
+6. Stale devices trigger state transitions via **Outage Detector**
+
+## Configuration
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Heartbeat interval | 30s | Expected heartbeat frequency from device |
+| Staleness threshold | 90s | Time before device is considered offline (3x interval) |
+| Check interval | 60s | How often to check for stale heartbeats |
+
+## Why Passive Monitoring?
+
+Private devices behind NAT cannot be pinged from the Internet. Instead, they initiate the connection by sending heartbeats.
+
+## Related
+
+- [Ping Flow](/docs/sequence/monitoring-ping-flow) - Active monitoring for public devices
+- [Device State Machine](/docs/sequence/monitoring-state-machine) - State transitions
+- [Monitoring Service](/docs/c4/services/monitoring-service) - Full service documentation

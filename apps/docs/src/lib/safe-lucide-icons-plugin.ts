@@ -1,32 +1,29 @@
-import { createElement, type ReactNode } from "react";
-import { icons } from "lucide-react";
-import { type LoaderPlugin } from "fumadocs-core/source";
+import { createElement, type ReactNode } from 'react';
+import { type LoaderPlugin } from 'fumadocs-core/source';
+import { icons } from 'lucide-react';
 
-export const safeLucideIconsPlugin = (
-  options: { defaultIcon?: keyof typeof icons } = {},
-): LoaderPlugin => {
-  const { defaultIcon = "FileQuestionMark" } = options;
+export const safeLucideIconsPlugin = (options: { defaultIcon?: keyof typeof icons } = {}): LoaderPlugin => {
+  const { defaultIcon = 'FileQuestionMark' } = options;
 
   const resolveIcon = (icon: unknown): ReactNode => {
-    if (!icon || typeof icon !== "string") return icon as ReactNode;
+    if (!icon || typeof icon !== 'string') return icon as ReactNode;
 
     const Icon = icons[icon as keyof typeof icons];
+
     if (Icon) {
       return createElement(Icon);
     }
 
-    console.warn(
-      `[safe-lucide-icons] ⚠️ Icon "${icon}" not found. Falling back to "${defaultIcon}".`,
-    );
+    console.warn(`[safe-lucide-icons] ⚠️ Icon "${icon}" not found. Falling back to "${defaultIcon}".`);
 
     return createElement(icons[defaultIcon]);
   };
 
   return {
-    name: "safe-lucide-icons",
+    name: 'safe-lucide-icons',
     transformStorage({ storage }) {
       for (const file of storage.files.values()) {
-        if (file.format === "page") {
+        if (file.format === 'page') {
           file.data.icon = resolveIcon(file.data.icon) as any;
         }
       }
@@ -34,14 +31,17 @@ export const safeLucideIconsPlugin = (
     transformPageTree: {
       file: (node) => {
         node.icon = resolveIcon(node.icon);
+
         return node;
       },
       folder: (node) => {
         node.icon = resolveIcon(node.icon);
+
         return node;
       },
       separator: (node) => {
         node.icon = resolveIcon(node.icon);
+
         return node;
       },
     },

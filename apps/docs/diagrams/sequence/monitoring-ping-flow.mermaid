@@ -1,0 +1,38 @@
+sequenceDiagram
+    participant PS as Ping Scheduler
+    participant DB as Database
+    participant PE as Ping Executor
+    participant PD as Public Device
+    participant SM as State Manager
+    participant OD as Outage Detector
+    participant MQ as RabbitMQ
+
+    Note over PS: Every 60 seconds (cron)
+    PS->>DB: Fetch public devices list
+    DB-->>PS: Devices (id, endpoint, protocol)
+
+    loop For each device
+        PS->>PE: Schedule ping task
+        PE->>PD: ICMP/HTTP ping
+
+        alt Device responds
+            PD-->>PE: Pong (success)
+            PE->>SM: Report success (device_id, timestamp)
+            SM->>DB: Update last_seen, state=online
+
+            alt Was offline before
+                SM->>OD: State transition: offline -> online
+                OD->>MQ: Publish outage.restored event
+            end
+        else Device timeout
+            PD--xPE: No response
+            PE->>SM: Report failure (device_id, timestamp)
+            SM->>DB: Increment failure_count
+
+            alt Failure threshold reached
+                SM->>DB: Update state=offline
+                SM->>OD: State transition: online -> offline
+                OD->>MQ: Publish outage.detected event
+            end
+        end
+    end

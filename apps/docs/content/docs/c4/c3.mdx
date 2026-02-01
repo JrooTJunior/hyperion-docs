@@ -1,0 +1,43 @@
+---
+title: C3 - Component Diagram
+description: Component-level architecture showing internal structure of services
+icon: Grid3x3
+---
+
+Component-level view of the Electricity Monitoring System showing the internal components within each service (API Gateway, Monitoring Service, Notification Service).
+
+## Architecture Layers
+
+- [C1 - System Context](/docs/c4/c1) - External context and actors
+- [C2 - Container Diagram](/docs/c4/c2) - Service boundaries
+- **C3 - Component Diagram** (you are here) - Internal service components
+
+## Component Diagram
+
+<Diagram lang="plantuml" alt="C3 Component Diagram" path="c4/c3.puml"/>
+
+**Click on components** in the diagram above to navigate to detailed service documentation.
+
+## Service Deep Dives
+
+For detailed component documentation, internal flows, and implementation details:
+
+### Monitoring Service
+
+See [Monitoring Service](/docs/c4/services/monitoring-service) for full documentation.
+
+Handles device availability monitoring through:
+- **Active monitoring**: Pings public devices (ICMP/HTTP)
+- **Passive monitoring**: Receives heartbeats from private devices
+- **State management**: Tracks device states and transitions
+- **Event publishing**: Publishes outage/restoration events
+
+### Notification Service
+
+See [Notification Service](/docs/c4/services/notification-service) for full documentation.
+
+Multi-channel notification dispatcher with:
+- **Plugin architecture**: Telegram, Email, SMS, Webhooks
+- **Retry logic**: Exponential backoff for failed deliveries
+- **Template engine**: Channel-specific message formatting
+- **Delivery tracking**: Records all notification attempts

@@ -1,0 +1,61 @@
+@startuml
+!include <C4/C4_Component>
+
+title Component diagram for Notification Service
+
+Container(messageQueue, "Message Queue", "RabbitMQ", "Event-driven communication")
+ContainerDb(database, "Database", "PostgreSQL", "User preferences & delivery history")
+
+System_Ext(telegramAPI, "Telegram Bot API", "Telegram messaging")
+System_Ext(emailService, "Email Service", "SMTP server")
+System_Ext(smsGateway, "SMS Gateway", "Twilio/Vonage")
+System_Ext(webhookTargets, "Webhook Targets", "External systems")
+
+Container_Boundary(notificationService, "Notification Service") {
+    Component(consumer, "Event Consumer", "Go, Worker", "Consumes outage events from RabbitMQ")
+    Component(dispatcher, "Notification Dispatcher", "Go", "Routes notifications to appropriate channels based on user preferences")
+    Component(templateEngine, "Template Engine", "Go templates", "Formats notification messages for different channels")
+    Component(retryHandler, "Retry Handler", "Go, Scheduler", "Handles failed deliveries with exponential backoff")
+    Component(deliveryTracker, "Delivery Tracker", "Go", "Records delivery status and confirmations")
+
+    ComponentDb(channelRegistry, "Channel Registry", "In-memory map", "Registered notification channel plugins")
+
+    Component(telegramPlugin, "Telegram Plugin", "Go", "Implements Telegram Bot API integration")
+    Component(emailPlugin, "Email Plugin", "Go", "Implements SMTP email delivery")
+    Component(smsPlugin, "SMS Plugin", "Go", "Implements SMS gateway integration")
+    Component(webhookPlugin, "Webhook Plugin", "Go", "Implements HTTP webhook calls")
+}
+
+Rel(messageQueue, consumer, "Delivers outage events", "AMQP")
+Rel(consumer, dispatcher, "Passes notification request")
+Rel(dispatcher, database, "Fetches user preferences", "SQL")
+Rel(dispatcher, templateEngine, "Requests formatted message")
+Rel(dispatcher, channelRegistry, "Looks up channel plugin")
+
+Rel(channelRegistry, telegramPlugin, "Returns plugin instance")
+Rel(channelRegistry, emailPlugin, "Returns plugin instance")
+Rel(channelRegistry, smsPlugin, "Returns plugin instance")
+Rel(channelRegistry, webhookPlugin, "Returns plugin instance")
+
+Rel(dispatcher, telegramPlugin, "Send via channel")
+Rel(dispatcher, emailPlugin, "Send via channel")
+Rel(dispatcher, smsPlugin, "Send via channel")
+Rel(dispatcher, webhookPlugin, "Send via channel")
+
+Rel(telegramPlugin, telegramAPI, "Sends message", "HTTPS/JSON")
+Rel(emailPlugin, emailService, "Sends email", "SMTP")
+Rel(smsPlugin, smsGateway, "Sends SMS", "HTTPS/JSON")
+Rel(webhookPlugin, webhookTargets, "Posts webhook", "HTTPS/JSON")
+
+Rel(telegramPlugin, deliveryTracker, "Reports status")
+Rel(emailPlugin, deliveryTracker, "Reports status")
+Rel(smsPlugin, deliveryTracker, "Reports status")
+Rel(webhookPlugin, deliveryTracker, "Reports status")
+
+Rel(deliveryTracker, database, "Records delivery status", "SQL")
+Rel(deliveryTracker, retryHandler, "Schedules retry on failure")
+Rel(retryHandler, dispatcher, "Re-dispatches failed notification")
+
+SHOW_LEGEND()
+
+@enduml

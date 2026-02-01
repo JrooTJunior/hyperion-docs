@@ -1,0 +1,72 @@
+---
+title: Complete Schema
+description: Cross-service database relationships
+icon: Database
+---
+
+Complete view of the database schema showing all three services and their cross-service relationships.
+
+<Diagram lang="plantuml" alt="Complete Database Schema" path="erd/complete-schema.puml" />
+
+## Cross-Service Relationships
+
+### Monitoring Service → API Gateway
+
+The Monitoring Service references API Gateway tables for device and user information:
+
+- **outage_history.device_id** → devices.id
+- **outage_history.acknowledged_by** → users.id
+- **device_metrics.device_id** → devices.id
+- **maintenance_windows.device_id** → devices.id
+- **maintenance_windows.created_by** → users.id
+
+### Notification Service → API Gateway
+
+The Notification Service references API Gateway for user and device context:
+
+- **user_channels.user_id** → users.id
+- **notification_deliveries.user_id** → users.id
+- **notification_deliveries.device_id** → devices.id
+- **notification_rules.user_id** → users.id
+- **notification_batches.user_id** → users.id
+
+### Notification Service → Monitoring Service
+
+The Notification Service references Monitoring Service for outage context:
+
+- **notification_deliveries.outage_id** → outage_history.id
+
+## Service Boundaries
+
+### API Gateway Database
+**Owns**: users, devices, api_tokens, sessions, audit_logs, device_groups
+
+**Referenced by**: Monitoring Service, Notification Service
+
+### Monitoring Service Database
+**Owns**: outage_history, device_metrics, maintenance_windows
+
+**References**: API Gateway (device_id, user_id)
+
+**Referenced by**: Notification Service
+
+### Notification Service Database
+**Owns**: user_channels, notification_deliveries, templates, rules, batches
+
+**References**: API Gateway (user_id, device_id), Monitoring Service (outage_id)
+
+## Data Consistency
+
+Cross-service relationships are maintained through:
+
+1. **Foreign key references** - Services store IDs from other services
+2. **Event-driven updates** - Changes are propagated via message queue
+3. **Eventual consistency** - Services may have slight delays in sync
+4. **Idempotent operations** - Duplicate events are handled gracefully
+
+## Related Documentation
+
+- [C4 Container Diagram](/docs/c4/c2) - Service architecture overview
+- [API Gateway](/docs/c4/services/api-gateway)
+- [Monitoring Service](/docs/c4/services/monitoring-service)
+- [Notification Service](/docs/c4/services/notification-service)

@@ -1,0 +1,26 @@
+@startuml
+' Common definitions for service diagrams
+
+' External systems
+!$TELEGRAM_API = "Telegram Bot API"
+!$EMAIL_SERVICE = "Email Service"
+!$SMS_GATEWAY = "SMS Gateway"
+!$WEBHOOK_TARGETS = "Webhook Targets"
+
+' Infrastructure
+!$DATABASE = "PostgreSQL"
+!$MESSAGE_QUEUE = "RabbitMQ"
+
+' Event types
+!$EVENT_OUTAGE_DETECTED = "outage.detected"
+!$EVENT_OUTAGE_RESTORED = "outage.restored"
+
+' Protocols
+!$PROTOCOL_AMQP = "AMQP"
+!$PROTOCOL_SQL = "SQL"
+!$PROTOCOL_HTTPS = "HTTPS/JSON"
+!$PROTOCOL_SMTP = "SMTP"
+!$PROTOCOL_HTTP = "HTTP"
+!$PROTOCOL_ICMP = "ICMP"
+
+@enduml

@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Context>
+
+title System Context diagram for Electricity Monitoring System
+
+Person(user, "User", "Person monitoring electricity outages in their location")
+
+System_Ext(privateDevice, "Private Device", "Device behind NAT that sends heartbeats to the server")
+System_Ext(publicDevice, "Public Device", "Internet-accessible device that can be pinged")
+System_Ext(notificationChannels, "Notification Channels", "External services: Telegram, Email, SMS, Webhooks")
+
+System(electricityMonitoring, "Electricity Monitoring System", "Monitors device availability and alerts users about power outages")
+
+Rel(user, electricityMonitoring, "Configures devices, views outage history", "HTTPS")
+Rel(privateDevice, electricityMonitoring, "Sends periodic health checks", "HTTPS")
+Rel(electricityMonitoring, publicDevice, "Pings periodically", "HTTP/ICMP")
+Rel(electricityMonitoring, notificationChannels, "Sends alerts", "HTTPS/SMTP")
+Rel(notificationChannels, user, "Delivers notifications")
+
+@enduml

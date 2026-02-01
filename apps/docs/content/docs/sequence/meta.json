@@ -1,0 +1,12 @@
+{
+  "title": "Sequence Diagrams",
+  "pages": [
+    "index",
+    "monitoring-ping-flow",
+    "monitoring-heartbeat-flow",
+    "monitoring-state-machine",
+    "notification-flow-success",
+    "notification-flow-retry",
+    "notification-plugin-architecture"
+  ]
+}

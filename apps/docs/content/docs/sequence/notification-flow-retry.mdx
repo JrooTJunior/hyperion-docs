@@ -1,0 +1,54 @@
+---
+title: Failed Delivery with Retry
+description: Retry logic with exponential backoff
+icon: RefreshCw
+---
+
+Shows how failed notification deliveries are retried with exponential backoff before being moved to the Dead Letter Queue.
+
+<Diagram lang="mermaid" alt="Retry Flow" path="sequence/notification-flow-retry.mermaid" />
+
+## Process Overview
+
+1. **Channel Plugin** fails to send notification (timeout, rate limit, network error)
+2. **Delivery Tracker** records failure with error message and increments attempt count
+3. **Retry Handler** determines if retry is allowed (max 5 attempts)
+4. Event re-queued to RabbitMQ with delay based on attempt count
+5. Process repeats with increasing delays
+6. After max attempts, notification moved to Dead Letter Queue (DLQ)
+
+## Retry Strategy
+
+Exponential backoff with the following delays:
+
+| Attempt | Delay | Total elapsed |
+|---------|-------|---------------|
+| 1 | 5s | 5s |
+| 2 | 15s | 20s |
+| 3 | 45s | 1m 5s |
+| 4 | 2m | 3m 5s |
+| 5 | 5m | 8m 5s |
+
+## Error Classification
+
+**Retriable** (transient errors):
+- Network timeouts
+- HTTP 5xx (server errors)
+- HTTP 429 (rate limiting)
+- Connection refused
+
+**Non-retriable** (permanent errors):
+- HTTP 401 (unauthorized)
+- HTTP 404 (not found)
+- HTTP 400 (bad request)
+- HTTP 403 (forbidden)
+
+## Dead Letter Queue
+
+Failed notifications after max retries are moved to DLQ for manual investigation and potential reprocessing.
+
+## Related
+
+- [Successful Delivery](/docs/sequence/notification-flow-success) - Normal delivery flow
+- [Plugin Architecture](/docs/sequence/notification-plugin-architecture) - Channel system
+- [Notification Service](/docs/c4/services/notification-service) - Full service documentation

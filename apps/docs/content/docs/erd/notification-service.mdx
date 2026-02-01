@@ -1,0 +1,60 @@
+---
+title: Notification Service Schema
+description: Multi-channel notifications with delivery tracking and templating
+icon: Database
+---
+
+The Notification Service owns all notification-related data including channel configurations, delivery tracking, templates, and rules.
+
+<Diagram lang="plantuml" alt="Notification Service Database Schema" path="erd/notification-service-schema.puml" />
+
+## Tables
+
+### user_channels
+User notification channel configurations. Each user can configure one channel per type (Telegram, Email, SMS, Webhook).
+
+**Features**:
+- Channel-specific config stored as JSONB (tokens, addresses, etc.)
+- Priority ordering (1-10)
+- Quiet hours configuration
+- Verification status
+
+### notification_deliveries
+Tracks every notification delivery attempt with full history. Records status, retry attempts, and external provider IDs.
+
+**Statuses**: `pending` → `sent` → `delivered` (or `failed`)
+
+**Max retries**: 5 attempts with exponential backoff
+
+### notification_templates
+Message templates for each channel type, event type, and locale combination. Supports variable substitution.
+
+**Example variables**: `{{device_name}}`, `{{outage_duration}}`, `{{user_name}}`
+
+**Locales**: `uk` (Ukrainian), `en` (English)
+
+### notification_rules
+Advanced notification routing rules with conditions and actions. Users can create custom rules to control when and how they receive notifications.
+
+**Conditions** (JSONB):
+- Device groups filter
+- Severity levels
+- Time range restrictions
+
+**Actions** (JSONB):
+- Channel selection
+- Escalation delays
+- Restore notification suppression
+
+### notification_batches
+Digest/grouped notifications to reduce notification fatigue. Multiple events are combined into a single notification.
+
+**Digest types**: `hourly`, `daily`, `weekly`
+
+### notification_batch_items
+Links individual deliveries to batches for tracking purposes.
+
+## References
+
+- **API Gateway**: `user_id` → `users.id`, `device_id` → `devices.id`
+- **Monitoring Service**: `outage_id` → `outage_history.id`

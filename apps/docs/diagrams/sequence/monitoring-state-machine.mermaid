@@ -1,0 +1,27 @@
+stateDiagram-v2
+    [*] --> Pending: Device registered
+
+    Pending --> Online: First successful ping/heartbeat
+
+    Online --> Degraded: 1-2 failed pings
+    Degraded --> Online: Successful ping
+    Degraded --> Offline: 3+ failed pings or 90s no heartbeat
+
+    Online --> Offline: 3+ failed pings or 90s no heartbeat
+
+    Offline --> Online: Ping succeeds or heartbeat received
+
+    note right of Degraded
+        Warning state before
+        outage declared
+    end note
+
+    note right of Offline
+        Triggers outage.detected
+        event to RabbitMQ
+    end note
+
+    note right of Online
+        If was Offline, triggers
+        outage.restored event
+    end note

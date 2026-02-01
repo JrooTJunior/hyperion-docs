@@ -1,0 +1,36 @@
+---
+title: Ping Flow
+description: Active monitoring of public devices via ICMP/HTTP
+icon: Radio
+---
+
+Shows how the Monitoring Service actively monitors public (Internet-accessible) devices using ICMP ping or HTTP health checks.
+
+<Diagram lang="mermaid" alt="Ping Flow" path="sequence/monitoring-ping-flow.mermaid" />
+
+## Process Overview
+
+1. **Ping Scheduler** fetches public devices from database every 60 seconds
+2. **Ping Executor** performs parallel pings using worker pool (default: 100 workers)
+3. Results are sent to **State Manager** to update device state
+4. State transitions trigger **Outage Detector** to publish events to RabbitMQ
+
+## Configuration
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| Ping interval | 60s | How often to ping devices |
+| Timeout | 5s | Max wait time for ping response |
+| Failure threshold | 3 | Consecutive failures before marking offline |
+| Worker pool size | 100 | Concurrent ping operations |
+
+## Protocols
+
+**ICMP**: Fast, low overhead, requires root privileges
+**HTTP**: Works through firewalls, can check specific endpoints
+
+## Related
+
+- [Heartbeat Flow](/docs/sequence/monitoring-heartbeat-flow) - Passive monitoring for private devices
+- [Device State Machine](/docs/sequence/monitoring-state-machine) - State transitions
+- [Monitoring Service](/docs/c4/services/monitoring-service) - Full service documentation

@@ -1,0 +1,43 @@
+---
+title: C1 - System Context
+description: High-level view of the system, external actors, and dependencies
+icon: Layers
+---
+
+System Context diagram showing the Electricity Monitoring System, external actors (users, devices), and external services (Telegram, Email, SMS, Webhooks).
+
+## Architecture Layers
+
+- **C1 - System Context** (you are here) - External context and actors
+- [C2 - Container Diagram](/docs/c4/c2) - Service boundaries
+- [C3 - Component Diagram](/docs/c4/c3) - Internal service components
+
+## System Context Diagram
+
+<Diagram lang="plantuml" alt="C1 System Context" path="c4/c1.puml"/>
+
+## Overview
+
+The **Electricity Monitoring System** helps users in Ukraine monitor power outages by tracking device availability and sending notifications when power is lost or restored.
+
+### External Actors
+
+- **User**: Configures devices and receives outage/restoration notifications
+- **Private Device**: Device behind NAT (home router) that sends periodic heartbeats
+- **Public Device**: Internet-accessible device that can be pinged from the server
+
+### External Services
+
+- **Notification Channels**: Telegram Bot API, Email (SMTP), SMS Gateway (Twilio/Vonage), Webhooks
+
+### System Capabilities
+
+1. Monitor device availability via active pings (public) or passive heartbeats (private)
+2. Detect power outages and restorations
+3. Send multi-channel notifications (Telegram, Email, SMS, Webhooks)
+4. Track outage history and device status
+
+## Next Steps
+
+- [C2 - Container Diagram](/docs/c4/c2) - See how the system is broken down into services
+- [C3 - Component Diagram](/docs/c4/c3) - Explore internal service architecture

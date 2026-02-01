@@ -1,0 +1,36 @@
+sequenceDiagram
+    participant PD as Private Device
+    participant API as API Gateway
+    participant MQ as RabbitMQ
+    participant HP as Heartbeat Processor
+    participant SM as State Manager
+    participant DB as Database
+    participant OD as Outage Detector
+
+    Note over PD: Every 30 seconds
+    PD->>API: POST /heartbeat (device_id, timestamp)
+    API->>MQ: Publish heartbeat event
+    API-->>PD: 200 OK
+
+    MQ->>HP: Deliver heartbeat event
+    HP->>SM: Update heartbeat (device_id, timestamp)
+    SM->>DB: Update last_heartbeat, state=online
+
+    Note over SM,OD: Separate monitoring loop (every 60s)
+
+    loop Check heartbeat staleness
+        SM->>DB: Fetch devices with stale heartbeats
+        DB-->>SM: Devices where last_heartbeat > 90s ago
+
+        alt Heartbeat is stale
+            SM->>DB: Update state=offline
+            SM->>OD: State transition: online -> offline
+            OD->>MQ: Publish outage.detected event
+        end
+
+        alt Heartbeat resumed after outage
+            SM->>DB: Update state=online
+            SM->>OD: State transition: offline -> online
+            OD->>MQ: Publish outage.restored event
+        end
+    end

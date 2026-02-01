@@ -1,0 +1,31 @@
+---
+title: Sequence Diagrams
+description: Process flows and interactions between system components
+icon: Workflow
+---
+
+Sequence diagrams document key processes and interactions in the Electricity Monitoring System. Each diagram shows the flow of messages and data between components over time.
+
+## Monitoring Service Flows
+
+### Active Monitoring
+- [Ping Flow](/docs/sequence/monitoring-ping-flow) - How public devices are monitored via ICMP/HTTP
+- [Device State Machine](/docs/sequence/monitoring-state-machine) - State transitions (pending → online → degraded → offline)
+
+### Passive Monitoring
+- [Heartbeat Flow](/docs/sequence/monitoring-heartbeat-flow) - How private devices send periodic heartbeats
+
+## Notification Service Flows
+
+### Delivery Flows
+- [Successful Delivery](/docs/sequence/notification-flow-success) - Normal notification delivery path
+- [Failed Delivery with Retry](/docs/sequence/notification-flow-retry) - Retry logic with exponential backoff
+
+### Architecture
+- [Plugin Architecture](/docs/sequence/notification-plugin-architecture) - Multi-channel plugin system
+
+## Related Documentation
+
+- [Monitoring Service](/docs/c4/services/monitoring-service) - Service details and configuration
+- [Notification Service](/docs/c4/services/notification-service) - Service details and configuration
+- [C3 - Component Diagram](/docs/c4/c3) - High-level component interactions

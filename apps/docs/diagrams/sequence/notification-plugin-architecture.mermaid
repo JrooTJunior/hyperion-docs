@@ -1,0 +1,39 @@
+graph TB
+    subgraph "Notification Service"
+        ND[Notification Dispatcher]
+        CR[Channel Registry]
+
+        subgraph "Plugin Interface"
+            PI[NotificationChannel Interface]
+        end
+
+        subgraph "Channel Plugins"
+            TP[Telegram Plugin]
+            EP[Email Plugin]
+            SP[SMS Plugin]
+            WP[Webhook Plugin]
+        end
+    end
+
+    subgraph "External Services"
+        TA[Telegram API]
+        ES[Email/SMTP]
+        SG[SMS Gateway]
+        WH[Webhooks]
+    end
+
+    ND -->|Lookup| CR
+    CR -.->|Implements| PI
+
+    PI -.->|Implements| TP
+    PI -.->|Implements| EP
+    PI -.->|Implements| SP
+    PI -.->|Implements| WP
+
+    TP -->|HTTPS| TA
+    EP -->|SMTP| ES
+    SP -->|HTTPS| SG
+    WP -->|HTTPS| WH
+
+    style PI fill:#f9f,stroke:#333,stroke-width:2px
+    style ND fill:#bbf,stroke:#333,stroke-width:2px

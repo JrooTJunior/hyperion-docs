@@ -1,0 +1,74 @@
+---
+title: C2 - Container Diagram
+description: Service boundaries and technology choices
+icon: Package
+---
+
+Container-level view showing the main services (API Gateway, Monitoring Service, Notification Service) and infrastructure components (Database, Message Queue).
+
+## Architecture Layers
+
+- [C1 - System Context](/docs/c4/c1) - External context and actors
+- **C2 - Container Diagram** (you are here) - Service boundaries
+- [C3 - Component Diagram](/docs/c4/c3) - Internal service components
+
+## Container Diagram
+
+<Diagram lang="plantuml" alt="C2 Container Diagram" path="c4/c2.puml"/>
+
+## Containers
+
+### API Gateway
+**Technology**: Go, GIN framework
+
+Provides REST API for:
+- User authentication (JWT)
+- Device registration and management
+- Device status and outage history queries
+- Heartbeat endpoint for private devices
+
+### Monitoring Service
+**Technology**: Go, Background workers
+
+Monitors device availability:
+- **Active monitoring**: Pings public devices (ICMP/HTTP)
+- **Passive monitoring**: Processes heartbeats from private devices
+- **State management**: Tracks online/offline/degraded states
+- **Event publishing**: Publishes outage/restoration events to RabbitMQ
+
+[View detailed documentation →](/docs/c4/services/monitoring-service)
+
+### Notification Service
+**Technology**: Go, Plugin architecture
+
+Multi-channel notification dispatcher:
+- Subscribes to outage events from RabbitMQ
+- Routes notifications based on user preferences
+- Supports Telegram, Email, SMS, Webhooks
+- Retry logic with exponential backoff
+
+[View detailed documentation →](/docs/c4/services/notification-service)
+
+### Database
+**Technology**: PostgreSQL
+
+Stores:
+- User accounts and preferences
+- Device configurations
+- Monitoring data and state
+- Outage history
+- Notification delivery logs
+
+### Message Queue
+**Technology**: RabbitMQ
+
+Event-driven communication:
+- Heartbeat events from API → Monitoring Service
+- Outage/restoration events from Monitoring → Notification Service
+- Decouples services for reliability
+
+## Next Steps
+
+- [C3 - Component Diagram](/docs/c4/c3) - See internal components of each service
+- [Monitoring Service Details](/docs/c4/services/monitoring-service) - Deep dive
+- [Notification Service Details](/docs/c4/services/notification-service) - Deep dive

@@ -1,0 +1,41 @@
+---
+title: Device State Machine
+description: Device state transitions in the monitoring system
+icon: GitBranch
+---
+
+State machine showing how devices transition between states based on monitoring results.
+
+<Diagram lang="mermaid" alt="Device State Machine" path="sequence/monitoring-state-machine.mermaid" />
+
+## States
+
+**pending**: Device just registered, not yet monitored
+**online**: Device responding normally to pings/heartbeats
+**degraded**: Intermittent failures detected (1-2 consecutive failures)
+**offline**: Outage detected (3+ consecutive failures or stale heartbeat)
+
+## Transitions
+
+### To Online
+- From **pending**: First successful ping/heartbeat
+- From **degraded**: Successful ping after intermittent failures
+- From **offline**: Device restored (publishes `outage.restored` event)
+
+### To Degraded
+- From **online**: 1-2 consecutive failures (warning state)
+
+### To Offline
+- From **online** or **degraded**: 3+ consecutive failures or stale heartbeat
+- Publishes `outage.detected` event to RabbitMQ
+
+## Events Published
+
+**outage.detected**: When transitioning to offline state
+**outage.restored**: When transitioning from offline to online
+
+## Related
+
+- [Ping Flow](/docs/sequence/monitoring-ping-flow) - Active monitoring
+- [Heartbeat Flow](/docs/sequence/monitoring-heartbeat-flow) - Passive monitoring
+- [Monitoring Service](/docs/c4/services/monitoring-service) - Full service documentation

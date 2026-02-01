@@ -7,11 +7,13 @@ const findLiveSvg = (diagramId?: string): SVGSVGElement | null => {
   // If a specific diagram ID is provided, use it to find the exact diagram
   if (diagramId) {
     const specific = document.querySelector<SVGSVGElement>(`[data-diagram-id="${diagramId}"] svg`);
+
     if (specific) return specific;
   }
 
   // Fallback to old behavior for compatibility (whiteboard modal)
   const whiteboard = document.querySelector<SVGSVGElement>('.react-flow__node svg');
+
   if (whiteboard) return whiteboard;
 
   return null;
@@ -46,6 +48,7 @@ const cloneSvgWithInlineStyles = (sourceSvg: SVGSVGElement): SVGSVGElement => {
 
     for (const prop of props) {
       const value = computed.getPropertyValue(prop);
+
       if (value !== '') {
         el.style.setProperty(prop, value);
       }
@@ -75,8 +78,8 @@ const getDimensions = (svgEl: SVGSVGElement): { width: number; height: number } 
     }
   }
 
-  const w = parseFloat(svgEl.getAttribute('width') ?? '0');
-  const h = parseFloat(svgEl.getAttribute('height') ?? '0');
+  const w = Number.parseFloat(svgEl.getAttribute('width') ?? '0');
+  const h = Number.parseFloat(svgEl.getAttribute('height') ?? '0');
 
   if (w > 0 && h > 0) return { width: w, height: h };
 
@@ -92,9 +95,11 @@ const getBaseSvg = (svgMarkup: string, diagramId?: string): { svgEl: SVGSVGEleme
 
   // Try to find the live SVG element first (preserves computed styles)
   const liveSvg = findLiveSvg(diagramId);
+
   if (liveSvg) {
     // Get dimensions from the ORIGINAL live SVG before cloning
     const liveDimensions = getDimensions(liveSvg);
+
     width = liveDimensions.width;
     height = liveDimensions.height;
 
@@ -111,6 +116,7 @@ const getBaseSvg = (svgMarkup: string, diagramId?: string): { svgEl: SVGSVGEleme
 
     svgEl = parsed;
     const parsedDimensions = getDimensions(svgEl);
+
     width = parsedDimensions.width;
     height = parsedDimensions.height;
   }
@@ -150,14 +156,10 @@ const extractLines = (fo: Element): string[] => {
           lines.push(current.trim());
           current = '';
         }
-
-        return;
       } else {
         for (const child of node.childNodes) {
           walk(child);
         }
-
-        return;
       }
     }
   };
@@ -197,9 +199,9 @@ const sanitizeForCanvas = (svgEl: SVGSVGElement) => {
     }
 
     const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    const x = parseFloat(fo.getAttribute('x') ?? '0');
-    const y = parseFloat(fo.getAttribute('y') ?? '0');
-    const foWidth = parseFloat(fo.getAttribute('width') ?? '0');
+    const x = Number.parseFloat(fo.getAttribute('x') ?? '0');
+    const y = Number.parseFloat(fo.getAttribute('y') ?? '0');
+    const foWidth = Number.parseFloat(fo.getAttribute('width') ?? '0');
 
     const centerX = x + foWidth / 2;
 
@@ -208,24 +210,29 @@ const sanitizeForCanvas = (svgEl: SVGSVGElement) => {
     textEl.setAttribute('fill', '#333');
     textEl.setAttribute('font-family', 'sans-serif');
 
-    for (let i = 0; i < lines.length; i++) {
+    for (const [i, line] of lines.entries()) {
       const tspan = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+
       tspan.setAttribute('x', String(centerX));
       tspan.setAttribute('y', String(y + 16 + i * LINE_HEIGHT));
-      tspan.textContent = lines[i];
-      textEl.appendChild(tspan);
+      tspan.textContent = line;
+      textEl.append(tspan);
     }
 
     fo.parentNode?.replaceChild(textEl, fo);
   }
 };
 
-const svgToCanvas = (svgMarkup: string, diagramId?: string): Promise<{ canvas: HTMLCanvasElement; width: number; height: number }> => {
+const svgToCanvas = (
+  svgMarkup: string,
+  diagramId?: string,
+): Promise<{ canvas: HTMLCanvasElement; width: number; height: number }> => {
   return new Promise((resolve, reject) => {
     const { svgEl, width, height } = getBaseSvg(svgMarkup, diagramId);
 
     // Add extra height to prevent bottom truncation in PNG export
     const adjustedHeight = height + 50;
+
     svgEl.setAttribute('height', String(adjustedHeight));
 
     sanitizeForCanvas(svgEl);
@@ -233,6 +240,7 @@ const svgToCanvas = (svgMarkup: string, diagramId?: string): Promise<{ canvas: H
     const serialized = new XMLSerializer().serializeToString(svgEl);
 
     const canvas = document.createElement('canvas');
+
     canvas.width = width * SCALE;
     canvas.height = adjustedHeight * SCALE;
 
@@ -240,22 +248,24 @@ const svgToCanvas = (svgMarkup: string, diagramId?: string): Promise<{ canvas: H
 
     if (!ctx) {
       reject(new Error('Could not get canvas context'));
+
       return;
     }
 
     ctx.scale(SCALE, SCALE);
 
     const img = new Image();
+
     img.crossOrigin = 'anonymous';
 
     const dataUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized)}`;
 
-    img.onload = () => {
+    img.addEventListener('load', () => {
       ctx.fillStyle = 'white';
       ctx.fillRect(0, 0, width, adjustedHeight);
       ctx.drawImage(img, 0, 0, width, adjustedHeight);
       resolve({ canvas, width, height: adjustedHeight });
-    };
+    });
 
     img.onerror = () => {
       reject(new Error('Failed to render SVG to canvas'));
@@ -268,9 +278,10 @@ const svgToCanvas = (svgMarkup: string, diagramId?: string): Promise<{ canvas: H
 const download = (blob: Blob, filename: string) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
+
   a.href = url;
   a.download = filename;
-  document.body.appendChild(a);
+  document.body.append(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
@@ -291,6 +302,7 @@ export const exportAsSvg = (svg: string, filename = DEFAULT_FILENAME, diagramId?
 
   const serialized = new XMLSerializer().serializeToString(svgEl);
   const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
+
   download(blob, `${filename}.svg`);
 };
 

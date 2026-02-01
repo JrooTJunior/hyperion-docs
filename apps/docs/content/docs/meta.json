@@ -2,9 +2,11 @@
   "title": "Documentation",
   "pages": [
     "index",
-    "---Guides---",
-    "quick-start",
-    "diagramming",
+    "---Architecture---",
+    "c4",
+    "solution-design",
+    "erd",
+    "sequence",
     "---OpenAPI---",
     "openapi"
   ]

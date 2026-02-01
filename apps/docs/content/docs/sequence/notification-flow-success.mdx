@@ -1,0 +1,35 @@
+---
+title: Successful Delivery Flow
+description: Normal notification delivery process
+icon: CheckCircle
+---
+
+Shows the successful delivery path for a notification from event reception to delivery confirmation.
+
+<Diagram lang="mermaid" alt="Successful Delivery Flow" path="sequence/notification-flow-success.mermaid" />
+
+## Process Overview
+
+1. **Event Consumer** receives outage event from RabbitMQ
+2. **Notification Dispatcher** fetches user preferences and enabled channels
+3. **Template Engine** formats message for each channel type
+4. Message routed to appropriate **Channel Plugin** (Telegram, Email, SMS, Webhook)
+5. Plugin sends to external provider (e.g., Telegram Bot API)
+6. **Delivery Tracker** records successful delivery with timestamp
+7. Event acknowledged and removed from queue
+
+## Success Criteria
+
+- HTTP 200/201 response from external provider
+- Message ID returned from provider (stored as `external_id`)
+- No exceptions during send operation
+
+## Delivery Status Flow
+
+`pending` → `sent` → `delivered`
+
+## Related
+
+- [Failed Delivery with Retry](/docs/sequence/notification-flow-retry) - Retry logic
+- [Plugin Architecture](/docs/sequence/notification-plugin-architecture) - Channel system
+- [Notification Service](/docs/c4/services/notification-service) - Full service documentation

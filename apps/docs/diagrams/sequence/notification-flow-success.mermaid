@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant RMQ as RabbitMQ
+    participant EC as Event Consumer
+    participant ND as Notification Dispatcher
+    participant DB as Database
+    participant TE as Template Engine
+    participant CR as Channel Registry
+    participant TP as Telegram Plugin
+    participant TA as Telegram API
+    participant DT as Delivery Tracker
+
+    Note over RMQ,EC: Event: outage.detected or outage.restored
+    RMQ->>EC: Outage/Restoration event
+    EC->>ND: Parsed event (type, device_id, timestamp)
+    ND->>DB: Fetch user preferences
+    DB-->>ND: User channels config
+    ND->>TE: Format message (select template by event type)
+    TE-->>ND: Formatted message
+    ND->>CR: Get Telegram plugin
+    CR-->>ND: Plugin instance
+    ND->>TP: Send(recipient, message)
+    TP->>TA: HTTP POST /sendMessage
+    TA-->>TP: 200 OK
+    TP->>DT: Report success
+    DT->>DB: Record delivery

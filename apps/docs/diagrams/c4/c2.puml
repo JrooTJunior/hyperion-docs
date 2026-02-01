@@ -1,0 +1,48 @@
+@startuml
+!include <C4/C4_Container>
+
+title Container diagram for Electricity Monitoring System
+
+Person(user, "User", "Person monitoring electricity outages")
+
+System_Ext(privateDevice, "Private Device", "Device behind NAT")
+System_Ext(publicDevice, "Public Device", "Internet-accessible device")
+
+System_Ext(telegramAPI, "Telegram Bot API", "Sends instant messages via Telegram")
+System_Ext(emailService, "Email Service", "SMTP server for email notifications")
+System_Ext(smsGateway, "SMS Gateway", "Twilio/Vonage for SMS delivery")
+System_Ext(webhookTargets, "Webhook Targets", "External systems receiving webhook calls")
+
+System_Boundary(system, "Electricity Monitoring System") {
+    Container(webUI, "Control Panel", "React, Next.js", "Web interface for device management and monitoring")
+    Container(api, "API Gateway", "Go, GIN", "Provides REST API for web UI and devices")
+    Container(monitoringService, "Monitoring Service", "Go", "Pings public devices and processes heartbeats")
+    Container(notificationService, "Notification Service", "Go, Worker", "Multi-channel notification dispatcher with plugin architecture")
+    ContainerDb(database, "Database", "PostgreSQL", "Stores devices, monitoring data, and outage history")
+    ContainerQueue(messageQueue, "Message Queue", "RabbitMQ", "Event-driven communication between services")
+}
+
+Rel(user, webUI, "Manages devices, views status", "HTTPS")
+Rel(webUI, api, "Makes API calls", "HTTPS/JSON")
+Rel(privateDevice, api, "Sends heartbeats", "HTTPS/JSON")
+Rel(monitoringService, publicDevice, "Pings periodically", "HTTP")
+
+Rel(api, database, "Reads/writes device data", "SQL")
+Rel(api, messageQueue, "Publishes events", "AMQP")
+Rel(monitoringService, database, "Reads device list, stores ping results", "SQL")
+Rel(monitoringService, messageQueue, "Publishes outage events", "AMQP")
+Rel(notificationService, messageQueue, "Subscribes to outage events", "AMQP")
+Rel(notificationService, database, "Reads user preferences & channel configs", "SQL")
+
+Rel(notificationService, telegramAPI, "Sends via Telegram", "HTTPS/JSON")
+Rel(notificationService, emailService, "Sends via Email", "SMTP")
+Rel(notificationService, smsGateway, "Sends via SMS", "HTTPS/JSON")
+Rel(notificationService, webhookTargets, "Sends via Webhooks", "HTTPS/JSON")
+
+Rel(telegramAPI, user, "Delivers notifications")
+Rel(emailService, user, "Delivers notifications")
+Rel(smsGateway, user, "Delivers notifications")
+
+SHOW_LEGEND()
+
+@enduml

@@ -1,0 +1,50 @@
+@startuml
+hide methods
+hide stereotypes
+
+title Complete Database Schema - Cross-Service Relationships
+
+' Include all service schemas
+!include api-gateway-schema.puml
+!include monitoring-service-schema.puml
+!include notification-service-schema.puml
+
+' Cross-Service Relationships (Foreign Keys)
+
+' Monitoring Service → API Gateway
+outage_history --> devices : device_id
+outage_history --> users : acknowledged_by
+device_metrics --> devices : device_id
+maintenance_windows --> devices : device_id
+maintenance_windows --> users : created_by
+
+' Notification Service → API Gateway
+user_channels --> users : user_id
+notification_deliveries --> users : user_id
+notification_deliveries --> devices : device_id
+notification_rules --> users : user_id
+notification_batches --> users : user_id
+
+' Notification Service → Monitoring Service
+notification_deliveries --> outage_history : outage_id
+
+note top of "API Gateway Database"
+  **Service:** API Gateway
+  **Owns:** users, devices, api_tokens, sessions, audit_logs, device_groups
+  **Referenced by:** Monitoring Service, Notification Service
+end note
+
+note top of "Monitoring Service Database"
+  **Service:** Monitoring Service
+  **Owns:** outage_history, device_metrics, maintenance_windows
+  **References:** API Gateway (device_id, user_id)
+  **Referenced by:** Notification Service
+end note
+
+note top of "Notification Service Database"
+  **Service:** Notification Service
+  **Owns:** user_channels, deliveries, templates, rules, batches
+  **References:** API Gateway (user_id, device_id), Monitoring (outage_id)
+end note
+
+@enduml

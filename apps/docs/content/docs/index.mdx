@@ -1,52 +1,95 @@
 ---
 title: Introduction
-description: Developer-first documentation with diagrams-as-code and more
+description: Electricity monitoring system for Ukraine's infrastructure with multi-channel notifications
 icon: Book
 ---
 
-# Welcome to Diagramming Guru
+# Electricity Monitoring System
 
-This is a **developer-first** documentation stack that combines:
+A **resilient monitoring platform** designed for Ukraine's electricity infrastructure that tracks device availability and delivers instant notifications when power outages occur or are restored.
 
-- **Fumadocs v15** for beautiful, fast MDX documentation
-- **Kroki** for rendering diagrams from code
-- **Mermaid** for inline diagrams with dark/light theme support
-- **React Flow** for zoomable diagram viewing
+## Overview
 
-## Features
+This system monitors critical devices (routers, servers, power equipment) across Ukraine's electrical grid using **active monitoring** (ping) for public devices and **passive monitoring** (heartbeat) for private devices behind NAT. When outages are detected, users receive immediate notifications via their preferred channels: Telegram, Email, SMS, or Webhooks.
 
+## Key Capabilities
 
-### 🚀 Hot Reload in Docker
-The entire stack runs in Docker with hot reload enabled for fast development.
+| Feature | Description |
+|---------|-------------|
+| **Active Monitoring** | ICMP/HTTP pings for internet-accessible devices |
+| **Passive Monitoring** | Heartbeat signals from devices behind firewalls/NAT |
+| **Multi-Channel Notifications** | Telegram, Email, SMS, Webhooks with retry logic |
+| **State Management** | Tracks device states: `pending` → `online` → `degraded` → `offline` |
+| **Event-Driven Architecture** | RabbitMQ-based decoupling for reliability and scalability |
+| **Resilient Delivery** | Exponential backoff retry (5 attempts), DLQ for failed notifications |
 
-### 🔒 Secure by Default
-- Path traversal protection
-- File size limits
-- Language allowlist
-- No code execution
+## System Architecture
 
-### 📦 One-Command Setup
+The system consists of three main services:
+
+- **[API Gateway](/docs/c4/c2)** - User authentication, device registration, heartbeat endpoint
+- **[Monitoring Service](/docs/c4/services/monitoring-service)** - Availability monitoring, outage detection
+- **[Notification Service](/docs/c4/services/notification-service)** - Multi-channel notification delivery
+
+**Architecture Diagrams**: [C1 - System Context](/docs/c4/c1) · [C2 - Containers](/docs/c4/c2) · [C3 - Components](/docs/c4/c3)
+
+## Documentation Structure
+
+### Solution Design
+Architectural decisions, patterns, and technical approach for each service.
+
+- [Monitoring Service Design](/docs/solution-design/monitoring-service) - Active/passive monitoring architecture
+- [Notification Service Design](/docs/solution-design/notification-service) - Multi-channel plugin system
+
+### Service Documentation
+Operational details, configuration, deployment, and monitoring.
+
+- [Monitoring Service](/docs/c4/services/monitoring-service) - Configuration, metrics, alerts
+- [Notification Service](/docs/c4/services/notification-service) - Channel setup, retry logic, deployment
+
+### Process Flows
+Sequence diagrams showing key processes and interactions.
+
+- [Ping Flow](/docs/sequence/monitoring-ping-flow) - Active monitoring process
+- [Heartbeat Flow](/docs/sequence/monitoring-heartbeat-flow) - Passive monitoring process
+- [State Machine](/docs/sequence/monitoring-state-machine) - Device state transitions
+- [Notification Delivery](/docs/sequence/notification-flow-success) - Successful delivery flow
+- [Retry Logic](/docs/sequence/notification-flow-retry) - Failed delivery with exponential backoff
+
+### Database Schema
+Entity-relationship diagrams and data model documentation.
+
+- [Complete Schema](/docs/erd/complete-schema) - Cross-service relationships
+- [API Gateway Schema](/docs/erd/api-gateway) - Users, devices, organizations
+- [Monitoring Service Schema](/docs/erd/monitoring-service) - Outage history, metrics
+- [Notification Service Schema](/docs/erd/notification-service) - Channels, deliveries, templates
+
+## Technology Stack
+
+| Layer | Technology | Purpose |
+|-------|------------|---------|
+| **Services** | Go | Concurrency, performance, low memory footprint |
+| **Database** | PostgreSQL | ACID transactions, JSONB for configs, time-series partitioning |
+| **Message Queue** | RabbitMQ | Event-driven communication, reliable delivery, DLQ support |
+| **Documentation** | Fumadocs v15, Kroki, Mermaid | Developer-first docs with diagrams-as-code |
+| **Infrastructure** | Docker, Docker Compose | Local development, service orchestration |
+
+## Quick Start
 
 ```bash
-./scripts/dev.sh
-# or
+# Start all services (docs + Kroki)
 pnpm dev
+
+# Visit documentation
+http://localhost:3000
 ```
 
-That's it! Both services (docs + Kroki) start with a single command.
+## Design Principles
 
-## Getting Started
+This system is built for **Ukraine's challenging infrastructure environment**:
 
-1. Clone the repository
-2. Run `pnpm dev` to start both services
-3. Visit `http://localhost:3000`
-4. Edit MDX files or diagrams - changes reflect immediately!
-
-## Supported Diagram Languages
-
-- **PlantUML** (`puml`, `plantuml`)
-- **Graphviz** (`dot`, `graphviz`)
-- **Mermaid** (inline via `<Mermaid>` or via Kroki)
-- **C4 PlantUML** (`c4plantuml`)
-
-Easily extensible to support more Kroki-compatible formats!
+- **Resilience**: 3-failure threshold, retry logic, circuit breakers
+- **Scalability**: Worker pools (100 concurrent), connection pooling, caching
+- **Observability**: Prometheus metrics, structured logging, delivery tracking
+- **Security**: Path traversal protection, input validation, no code execution
+- **Maintainability**: Event-driven architecture, plugin patterns, clear separation of concerns
