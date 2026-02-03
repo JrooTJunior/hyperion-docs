@@ -58,6 +58,50 @@ Supported languages: PlantUML, Graphviz, Mermaid, C4 PlantUML. Add new types to 
 <Diagram lang="plantuml" path="erd.puml" alt="ERD" />
 ```
 
+## Documentation Structure
+
+Documentation follows a hierarchical structure with clear separation of concerns:
+
+**Solution Design → Service → Sequence → ERD**
+
+### Solution Design (`/docs/solution-design/`)
+**Purpose**: Architectural decisions and the "why"
+- ~60-80 lines per service (concise, table-heavy)
+- Focus: Purpose, Owners, Flow Overview, Scope, Architecture (Components, Tech Stack, Patterns), Risks & Mitigation
+- Example: `/docs/solution-design/monitoring-service.mdx`
+
+### Service Documentation (`/docs/c4/services/`)
+**Purpose**: Operational details and the "how"
+- Configuration, Event Payloads, Monitoring & Alerts, Deployment
+- Links to Solution Design for architecture, to Sequence for flows, to ERD for data model
+- Example: `/docs/c4/services/monitoring-service.mdx`
+
+### Sequence Diagrams (`/docs/sequence/`)
+- Mermaid diagrams in `apps/docs/diagrams/sequence/`
+- Documentation pages link to diagrams using `<Diagram path="sequence/..." />`
+- Organized by service (monitoring, notification)
+
+### ERD Schemas (`/docs/erd/`)
+- PlantUML schemas in `apps/docs/diagrams/erd/`
+- Service-specific schemas: `api-gateway-schema.puml`, `monitoring-service-schema.puml`, `notification-service-schema.puml`
+- Complete schema: `complete-schema.puml` (uses `!include` for service schemas)
+- Documentation provides brief table descriptions
+
+### Key Documentation Paths
+- `apps/docs/content/docs/solution-design/` - Solution design MDX files
+- `apps/docs/content/docs/c4/services/` - Service documentation MDX files
+- `apps/docs/content/docs/sequence/` - Sequence diagram documentation
+- `apps/docs/content/docs/erd/` - ERD documentation
+- `apps/docs/diagrams/c4/` - C4 diagram sources
+- `apps/docs/diagrams/sequence/` - Sequence diagram sources
+- `apps/docs/diagrams/erd/` - ERD diagram sources
+
+### Documentation Best Practices
+- **Conciseness**: Prefer tables over prose, keep solution designs ~60-80 lines
+- **DRY Principle**: Link instead of duplicating (e.g., link to sequence diagrams, don't embed)
+- **Clear Hierarchy**: Solution Design explains architecture, Service explains operations
+- **Avoid Nested Anchors**: Don't put links inside heading elements (Fumadocs auto-generates heading anchors)
+
 ## Environment Variables
 
 - `KROKI_BASE_URL` (required, server-side) - Kroki service URL (e.g., `http://kroki:8000` in dev, `https://kroki.io` in prod)
